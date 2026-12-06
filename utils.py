@@ -91,11 +91,15 @@ def preprocess_text(raw_text, lowercase=False, ascii_fold=True,
                     ,print_output = False,**kwargs):
     
     if ascii_fold:
-        text = unidecode(raw_text)
+        text = unidecode(text)
     for pat, rep in CENSOR:
         text = pat.sub(rep, text)
 
     clean_text = regex_clean(text, **kwargs)
+
+    # Fast path for RoBERTa: preserves punctuation, casing, [tags], and newlines
+    if for_transformer:
+        return clean_text.lower() if lowercase else clean_text
 
     tokenized_text = nltk.tokenize.word_tokenize(clean_text)
 
@@ -106,30 +110,25 @@ def preprocess_text(raw_text, lowercase=False, ascii_fold=True,
     tokenized_text = [re.sub("'s","is",token) for token in tokenized_text]
 
 
-    if lemmatized == True:
+    if lemmatized:
         tokenized_text = [lemmatize_all(token, list_pos=list_pos) for token in tokenized_text]
 
-    # Porter stemming cuts suffixes by rule, so a stem need not be a real word.
-    if stemmed == True:
+    if stemmed:
         porterstemmer = nltk.stem.PorterStemmer()
         tokenized_text = [porterstemmer.stem(token) for token in tokenized_text]
 
-    # NLTK's English stopword list, compared in lowercase so "The" goes as well as "the".
-    if no_stopwords == True:
-        stopwords = nltk.corpus.stopwords.words("english")
+    if no_stopwords:
+        stopwords = set(nltk.corpus.stopwords.words("english"))
         tokenized_text = [item for item in tokenized_text if item.lower() not in stopwords]
 
-     # Tagging runs before lowercasing, so capital letters still reach the tagger.
-    # "pos_dictionary" is accepted here, but no branch below returns a dictionary.
-    if pos_tags_list == "pos_list" or pos_tags_list == "pos_tuples" or pos_tags_list == "pos_dictionary":
+    if pos_tags_list in ("pos_list", "pos_tuples", "pos_dictionary"):
         pos_tuples = nltk.tag.pos_tag(tokenized_text)
         pos_tags = [pos[1] for pos in pos_tuples]
 
-    if lowercase == True:
+    if lowercase:
         tokenized_text = [item.lower() for item in tokenized_text]
 
-    # Show the input and its tokens, for checking one text at a time.
-    if print_output == True:
+    if print_output:
         print(raw_text)
         print(tokenized_text)
 
@@ -137,13 +136,8 @@ def preprocess_text(raw_text, lowercase=False, ascii_fold=True,
         return (tokenized_text, pos_tags)
     elif pos_tags_list == "pos_tuples":
         return pos_tuples
-
+    elif tokenized_output:
+        return tokenized_text
     else:
-        if tokenized_output == True:
-            return tokenized_text
-        else:
-            # Join the tokens back into one string, the input the sklearn vectorisers expect.
-            detokenizer = TreebankWordDetokenizer()
-            detokens = detokenizer.detokenize(tokenized_text)
-            return str(detokens)
-
+        detokenizer = TreebankWordDetokenizer()
+        return str(detokenizer.detokenize(tokenized_text))
