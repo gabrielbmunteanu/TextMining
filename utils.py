@@ -85,11 +85,12 @@ def lemmatize_all(token, list_pos=["n","v","a","r","s"]):
 
 
 def preprocess_text(raw_text, lowercase=False, ascii_fold=True, 
-                    tokenized_output = False, no_stopwords = False, 
-                    lemmatized = False, stemmed = False
-                    ,list_pos = ["n","v","a","r","s"], pos_tags_list = "no_pos"
-                    ,print_output = False,**kwargs):
+                    tokenized_output=False, no_stopwords=False, 
+                    lemmatized=False, stemmed=False,
+                    list_pos=["n", "v", "a", "r", "s"], pos_tags_list="no_pos",
+                    print_output=False, for_transformer=False, **kwargs):
     
+    text = str(raw_text)
     if ascii_fold:
         text = unidecode(text)
     for pat, rep in CENSOR:
